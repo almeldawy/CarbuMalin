@@ -827,12 +827,9 @@
     if (state.mode === mode && !quiet) return;
     var changed = state.mode !== mode;
     state.mode = mode;
-    $("tabNear").setAttribute("aria-selected", mode === "near");
-    $("tabTrip").setAttribute("aria-selected", mode === "trip");
+    showView(mode);
     $("nearBox").hidden = mode !== "near";
     $("tripBox").hidden = mode !== "trip";
-    $("radiusWrap").hidden = mode !== "near";
-    $("detourWrap").hidden = mode !== "trip";
     $("sortDist").textContent = mode === "trip" ? "Ordre sur le trajet" : "Distance";
     if (!changed) return;
     if (state.ctrl) state.ctrl.abort();
@@ -844,6 +841,35 @@
       if (state.trip && $("tripTo").value.trim()) loadTrip();
       else { setStatus(""); render(false); $("tripTo").focus(); }
     }
+  }
+
+  /* ---------- Onglets du bas et thème ---------- */
+
+  function showView(v) {
+    if (["near", "trip", "favs", "settings"].indexOf(v) < 0) v = "near";
+    state.view = v;
+    document.body.setAttribute("data-view", v);
+    document.querySelectorAll(".tabb").forEach(function (b) {
+      if (b.getAttribute("data-view") === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+    if (v === "favs") fetchFavs();
+    if ((v === "near" || v === "trip") && map) setTimeout(function () { map.invalidateSize(); }, 50);
+  }
+  var THEME_KEY = "carburant-theme";
+  function themeIsDark(t) { return t === "sombre" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); }
+  function applyTheme() {
+    var t = recall(THEME_KEY) || "auto", dark = themeIsDark(t);
+    document.documentElement.classList.toggle("dark", dark);
+    document.querySelectorAll(".seg [data-theme]").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-theme") === t); });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0b0d16" : "#10b981");
+    if (APP && APP.setDark) { try { APP.setDark(dark); } catch (e) {} }
+  }
+  function setTheme(t) { store(THEME_KEY, t); applyTheme(); }
+  if (window.matchMedia) {
+    var mqd = matchMedia("(prefers-color-scheme: dark)");
+    var onSys = function () { if ((recall(THEME_KEY) || "auto") === "auto") applyTheme(); };
+    if (mqd.addEventListener) mqd.addEventListener("change", onSys); else if (mqd.addListener) mqd.addListener(onSys);
   }
 
   /* ---------- Distance par la route (OSRM) ---------- */
@@ -949,12 +975,18 @@
     Object.keys(PLACES).forEach(function (k) {
       var P = PLACES[k], v = state.places[k];
       html += '<span class="place' + (v ? " set" : "") + '">' +
-        '<button class="btn go" type="button" data-place="' + k + '" title="' + esc(v ? v.label : "Enregistrer la position affichée comme " + P.name.toLowerCase()) + '">' +
+        '<button class="btn go-place" type="button" data-place="' + k + '" title="' + esc(v ? v.label : "Enregistrer la position affichée comme " + P.name.toLowerCase()) + '">' +
           P.icon + " " + esc(P.name) + (v ? "" : " +") + '</button>' +
         (v ? '<button class="btn forget" type="button" data-forget="' + k + '" aria-label="Oublier ' + esc(P.name.toLowerCase()) + '" title="Oublier">×</button>' : '') +
       '</span>';
     });
     $("places").innerHTML = html;
+    /* même liste dans Réglages */
+    $("placesSet").innerHTML = Object.keys(PLACES).map(function (k) {
+      var P = PLACES[k], v = state.places[k];
+      return '<div class="line"><span>' + P.icon + " " + esc(P.name) + '</span>' +
+        (v ? '<b>' + esc(v.label) + '</b><button class="pill" type="button" data-forget="' + k + '">Oublier</button>' : '<span class="muted">non enregistré</span>') + '</div>';
+    }).join("");
   }
   function usePlace(k) {
     var P = PLACES[k], v = state.places[k];
@@ -1027,6 +1059,9 @@
   }
   function renderFavs() {
     var box = $("favs");
+    $("favCount").hidden = !state.favs.length;
+    $("favCount").textContent = state.favs.length;
+    $("favsEmpty").hidden = !!state.favs.length;
     if (!state.favs.length) { box.innerHTML = ""; box.hidden = true; return; }
     box.hidden = false;
     var fuel = getSelectedFuel(), now = new Date();
@@ -1087,6 +1122,11 @@
     return "mid";
   }
 
+  function heroIntro(trip) {
+    return trip
+      ? '<div class="intro">Le moins cher<br>sur votre route</div><p>Indiquez votre arrivée : CarbuMalin trace l’itinéraire et classe les stations proches de la route.</p>'
+      : '<div class="intro">Le carburant<br>le moins cher</div><p>Prix officiels déclarés par les stations, mis à jour en continu.</p>';
+  }
   function render(noFit) {
     var fuel = getSelectedFuel(), trip = state.mode === "trip";
     $("headerTag").textContent = fuel.name;
@@ -1096,24 +1136,26 @@
     $("share").hidden = !active;
     $("refresh").hidden = !active;
     renderFavs();
-    var board = $("board"), results = $("results");
+    var board = $("board"), results = $("results"), stats = $("stats");
     $("legend").hidden = true;
+    $("listHead").hidden = true;
+    stats.hidden = true;
     if (!active) {
-      board.innerHTML = "";
+      board.innerHTML = heroIntro(trip);
       results.innerHTML = trip
-        ? '<div class="empty"><strong>Où allez-vous ?</strong>Indiquez votre arrivée (et votre départ si ce n’est pas votre position). CarbuMalin trace l’itinéraire et liste les stations proches de la route, de la moins chère à la plus chère.</div>'
-        : '<div class="empty"><strong>Où êtes-vous ?</strong>Appuyez sur « Me localiser », ou tapez une ville ou une adresse. Le prix du ' + esc(fuel.name) + ' s’affichera station par station, de la moins chère à la plus chère.</div>';
+        ? '<div class="empty"><strong>Où allez-vous ?</strong>Laissez « Départ » vide pour partir de votre position. Les stations à moins de ' + esc($("detour").value) + ' km de la route seront listées (réglable dans Réglages).</div>'
+        : '<div class="empty"><strong>Où êtes-vous ?</strong>Touchez « 📍 Ma position » ou tapez une ville. Le prix du ' + esc(fuel.name) + ' s’affichera station par station, de la moins chère à la plus chère.</div>';
       drawMap([], null, false, null);
       return;
     }
     var all = view();
     if (!all.length) {
-      board.innerHTML = "";
+      board.innerHTML = heroIntro(trip);
       results.innerHTML = state.stations.length
-        ? '<div class="empty"><strong>Aucune station ne correspond aux filtres.</strong>Décochez « Ouverte maintenant », « Prix de moins de 3 jours » ou « Ouverte 24 h/24 », ou effacez les filtres d’enseigne et de services.</div>'
+        ? '<div class="empty"><strong>Aucune station ne correspond à vos filtres.</strong>Allégez-les dans Réglages : prix récents, ouverte maintenant, 24 h/24, enseigne ou services.</div>'
         : trip
-          ? '<div class="empty"><strong>Aucune station avec du ' + esc(fuel.name) + ' près de cette route.</strong>Augmentez l’écart maximal de la route ou choisissez un autre carburant.</div>'
-          : '<div class="empty"><strong>Aucune station avec du ' + esc(fuel.name) + ' dans ce rayon.</strong>Essayez un rayon plus large ou un autre carburant.</div>';
+          ? '<div class="empty"><strong>Aucune station avec du ' + esc(fuel.name) + ' près de cette route.</strong>Augmentez l’écart maximal de la route dans Réglages, ou choisissez un autre carburant.</div>'
+          : '<div class="empty"><strong>Aucune station avec du ' + esc(fuel.name) + ' dans ce rayon.</strong>Agrandissez le rayon dans Réglages, ou choisissez un autre carburant.</div>';
       drawMap([], null, !noFit, null);
       return;
     }
@@ -1128,32 +1170,31 @@
     var bestCost = all.slice().sort(function (a, b) { return (realCost(a) - realCost(b)) || (a.dist - b.dist); })[0];
     var gain = realCost(cheapest) - realCost(bestCost);
     var age = ageLabel(cheapest.maj);
-    var where = trip
-      ? "au km " + Math.round(cheapest.along) + " du trajet"
-      : "à " + km1.format(tripKm(cheapest)) + " km";
+    var where = trip ? "km " + Math.round(cheapest.along) + " du trajet" : km1.format(tripKm(cheapest)) + " km";
     board.innerHTML =
-      '<section class="board" aria-label="Meilleur prix du ' + esc(fuel.name) + '">' +
-        '<div class="kicker">' + esc(fuel.name) + ' le moins cher ' + esc(where) + '</div>' +
-        '<div class="led">' + esc(nf3.format(cheapest.price)) + '<small>€/L</small></div>' +
-        '<div class="where"><strong>' + esc(cheapest.brand || cheapest.ville) + '</strong><span>' + (cheapest.brand ? esc(cheapest.ville) + " · " : "") + esc(cheapest.adresse) + '</span>' +
-          (age ? '<em class="age">' + esc(age) + '</em>' : '') +
-          '<button class="act board-open" type="button" data-open="' + esc(cheapest.id) + '">Voir la fiche</button></div>' +
-        (saving >= 0.5 ?
-          '<div class="save">Sur un plein de ' + esc(liters()) + ' L, <b>' + esc(eur.format(saving)) + ' de moins</b> que la station médiane ' + (trip ? 'du trajet' : 'de la zone') + ' (' + esc(nf3.format(med)) + ' €/L).' +
-          (yearly >= 5 ? ' Sur un an (' + esc(new Intl.NumberFormat("fr-FR").format(kmYear())) + ' km), environ <b>' + esc(eur0.format(Math.round(yearly))) + ' d’économie</b>.' : '') + '</div>' : '') +
-        (bestCost.id !== cheapest.id && gain >= 0.3 ?
-          '<div class="save">Détour compris, <b class="cap">' + esc(bestCost.brand || bestCost.ville) + '</b> revient moins cher : ' + esc(nf3.format(bestCost.price)) + ' €/L ' +
-            (trip ? 'au km ' + Math.round(bestCost.along) : 'à ' + esc(km1.format(tripKm(bestCost))) + ' km' + (bestCost.road != null ? ' par la route' : '')) +
-            ', soit <b>' + esc(eur.format(gain)) + ' de moins</b> sur le plein.</div>' : '') +
-      '</section>';
+      '<h2>' + (trip ? 'Le moins cher sur votre trajet' : 'Le moins cher près de vous') + '</h2>' +
+      '<div class="p">' + esc(nf3.format(cheapest.price)) + '<sup>€/L</sup></div>' +
+      '<div class="w">' + esc(cheapest.brand || "") + (cheapest.brand ? " · " : "") + '<span class="cap">' + esc(cheapest.ville) + '</span> · ' + esc(where) +
+        (age ? " · " + esc(age.replace("mis à jour ", "")) : "") +
+        '<button class="open" type="button" data-open="' + esc(cheapest.id) + '">Fiche</button></div>';
+    var st = '<div><b>' + (saving >= 0.05 ? "−" + esc(eur.format(saving)) : "—") + '</b>sur ce plein de ' + esc(liters()) + ' L</div>' +
+      '<div><b>' + (yearly >= 1 ? "≈ " + esc(eur0.format(Math.round(yearly))) : "—") + '</b>économisés par an</div>';
+    if (bestCost.id !== cheapest.id && gain >= 0.3) {
+      st += '<div class="wide">Détour compris, <b>' + esc(bestCost.brand || bestCost.ville) + '</b> (' + esc(nf3.format(bestCost.price)) + ' €, ' +
+        (trip ? 'km ' + Math.round(bestCost.along) : esc(km1.format(tripKm(bestCost))) + ' km') + ') revient <b>' + esc(eur.format(gain)) + ' moins cher</b> sur le plein.</div>';
+    }
+    stats.innerHTML = st;
+    stats.hidden = false;
 
     var list = sorted(all);
     var shown = list.slice(0, state.shown);
-    var sortLabel = $("sort").options[$("sort").selectedIndex].text.toLowerCase();
     var head = trip
-      ? plural(list.length, "station", "stations") + ' près de la route · ' + Math.round(state.trip.route.km) + ' km, ' + hmDuration(state.trip.route.min) + ' · triées par ' + sortLabel
-      : plural(list.length, "station", "stations") + ' · triées par ' + sortLabel;
-    var html = '<p class="count">' + esc(head) + (filterCount() ? ' · ' + esc(plural(filterCount(), "filtre", "filtres")) + ' actif' + (filterCount() > 1 ? 's' : '') : '') + '</p><ol class="list">';
+      ? plural(list.length, "station", "stations") + ' près de la route · ' + Math.round(state.trip.route.km) + ' km, ' + hmDuration(state.trip.route.min)
+      : plural(list.length, "station", "stations") + ' à moins de ' + $("radius").value + ' km';
+    if (filterCount()) head += ' · ' + plural(filterCount(), "filtre", "filtres");
+    $("countText").textContent = head;
+    $("listHead").hidden = false;
+    var html = '<ol class="list">';
     shown.forEach(function (s) {
       var h = ageHours(s.maj), stale = h != null && h > FRESH_H;
       var lbl = ageLabel(s.maj);
@@ -1161,28 +1202,25 @@
       var g = gapLabel(s.price, cheapest.price);
       var others = otherPrices(s, fuel);
       var fav = isFav(s.id);
-      var svc = s.services.slice(0, 3).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join("");
+      var tier = tierOf(s.price, tiers);
       var rup = s.ruptures.filter(function (k) { return k !== fuel.key; }).map(function (k) { return FUELS[k].name; });
-      var rupTag = rup.length
-        ? '<span class="chip rupture" title="Rupture signalée pour d’autres carburants">⚠️ Pénurie : ' + esc(rup.join(", ")) + '</span>'
-        : '';
-      var meta = trip
-        ? '<b>km ' + Math.round(s.along) + '</b><span class="road">détour ≈ ' + esc(km1.format(2 * s.dist)) + ' km</span>'
-        : '<b>' + esc(km1.format(tripKm(s))) + ' km</b><span class="road">' + (s.road != null ? "par la route" : "à vol d’oiseau") + '</span>';
+      var dot = trip
+        ? '<div class="dot t-' + (tier || "mid") + '" title="Position sur le trajet">' + Math.round(s.along) + '<small>km</small></div>'
+        : '<div class="dot t-' + (tier || "mid") + '" title="' + (s.road != null ? "Distance par la route" : "Distance à vol d’oiseau") + '">' + esc(km1.format(tripKm(s))) + '<small>km</small></div>';
+      var sub = trip ? "détour ≈ " + km1.format(2 * s.dist) + " km" : (s.road != null ? "par la route" : "à vol d’oiseau");
       html +=
-        '<li class="item' + (state.selected === s.id ? " sel" : "") + '" data-id="' + esc(s.id) + '">' +
-          '<div class="price">' + esc(nf3.format(s.price)) + '<small>€/L</small><span class="gap' + (g.cls ? " " + g.cls : "") + '">' + esc(g.text) + '</span></div>' +
-          '<div class="addr" data-open="' + esc(s.id) + '">' + (s.brand ? '<span class="brand">' + esc(s.brand) + '</span>' : '') + '<b>' + esc(s.ville) + '</b><span>' + esc(s.adresse) + (s.cp ? " · " + esc(s.cp) : "") + '</span>' +
+        '<li class="item' + (state.selected === s.id ? " sel" : "") + '" data-id="' + esc(s.id) + '">' + dot +
+          '<div class="addr" data-open="' + esc(s.id) + '">' + (s.brand ? '<span class="brand">' + esc(s.brand) + '</span>' : '') + '<b>' + esc(s.ville) + '</b>' +
+            '<span class="a">' + esc(s.adresse) + '</span><span class="d">' + esc(sub) + '</span>' +
             (others ? '<span class="others">' + esc(others) + '</span>' : '') + '</div>' +
-          '<div class="meta">' + meta + '<span>plein ≈ ' + esc(eur.format(realCost(s))) + '</span></div>' +
+          '<div class="pr">' + esc(nf3.format(s.price)) + '<small class="u">€</small><span class="gap' + (g.cls ? " " + g.cls : "") + '">' + esc(g.text) + '</span></div>' +
           '<div class="foot">' +
             (s.h24 ? '<span class="chip ok">24 h/24</span>' : '') +
             (!s.h24 && oi.label ? '<span class="chip' + (oi.open ? ' ok' : ' stale') + '">' + esc(oi.label) + '</span>' : '') +
-            (lbl ? '<span class="chip' + (stale ? ' stale' : '') + '">' + esc(lbl) + '</span>' : '') +
-            rupTag +
-            svc +
+            (lbl ? '<span class="chip' + (stale ? ' stale' : '') + '">' + esc(lbl.replace("mis à jour ", "")) + '</span>' : '') +
+            '<span class="chip">plein ≈ ' + esc(eur.format(realCost(s))) + '</span>' +
+            (rup.length ? '<span class="chip rupture" title="Rupture signalée pour d’autres carburants">⚠️ ' + esc(rup.join(", ")) + ' en rupture</span>' : '') +
             '<span class="acts">' +
-              '<button class="act more-info" type="button" data-open="' + esc(s.id) + '">Détails</button>' +
               '<button class="act fav" type="button" data-fav="' + esc(s.id) + '" aria-pressed="' + fav + '">' + (fav ? "★ Suivie" : "☆ Suivre") + '</button>' +
               '<button class="act show" type="button" data-id="' + esc(s.id) + '">Carte</button>' +
               '<a' + navAttrs(s, stationName(s)) + '>Itinéraire</a>' +
@@ -1206,9 +1244,10 @@
   function initMap() {
     if (!window.L) { $("map").hidden = true; return; }
     map = L.map("map", { scrollWheelZoom: false }).setView([46.6, 2.4], 6);
+    map.attributionControl.setPrefix('<a href="https://leafletjs.com/" target="_blank" rel="noopener">Leaflet</a>');
     L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
       maxZoom: 19,
-      attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012'
+      attribution: 'Fond de carte &copy; <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> et ses partenaires'
     }).addTo(map);
     layer = L.layerGroup().addTo(map);
   }
@@ -1533,10 +1572,24 @@
   $("fuel").addEventListener("change", function () { savePrefs(); if (state.lat != null) load(); else render(false); });
   $("radius").addEventListener("change", function () { savePrefs(); load(); });
   $("detour").addEventListener("change", function () { savePrefs(); if (state.mode === "trip" && state.trip) loadTrip(); });
-  $("tabNear").addEventListener("click", function () { setMode("near"); });
-  $("tabTrip").addEventListener("click", function () { setMode("trip"); });
-  $("tabNear").addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { setMode("trip"); $("tabTrip").focus(); } });
-  $("tabTrip").addEventListener("keydown", function (e) { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { setMode("near"); $("tabNear").focus(); } });
+  document.querySelector(".tabbar").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".tabb");
+    if (!b) return;
+    var v = b.getAttribute("data-view");
+    if (v === "near" || v === "trip") { if (state.mode === v) showView(v); else setMode(v); }
+    else showView(v);
+    window.scrollTo(0, 0);
+  });
+  $("placesSet").addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-forget]");
+    if (b) forgetPlace(b.getAttribute("data-forget"));
+  });
+  /* carburant : sélecteur de l'en-tête et celui des Réglages */
+  $("fuel2").addEventListener("change", function () { $("fuel").value = this.value; $("fuel").dispatchEvent(new Event("change")); });
+  $("fuel").addEventListener("change", function () { $("fuel2").value = this.value; });
+  document.querySelectorAll(".seg [data-theme]").forEach(function (b) {
+    b.addEventListener("click", function () { setTheme(b.getAttribute("data-theme")); });
+  });
   $("tripBox").addEventListener("submit", function (e) { e.preventDefault(); $("tripFrom").blur(); $("tripTo").blur(); loadTrip(); });
   $("tripSwap").addEventListener("click", function () {
     var a = $("tripFrom"), b = $("tripTo"), va = a.value, vb = b.value, da = Object.assign({}, a.dataset), db = Object.assign({}, b.dataset);
@@ -1769,8 +1822,11 @@
 
   /* ---------- Démarrage ---------- */
 
+  applyTheme();
   initMap();
   loadPrefs();
+  $("fuel2").value = $("fuel").value;
+  if (APP && APP.versionName) $("appInfo").textContent = "Appli Android, version " + APP.versionName();
   var favs = recall(FAV_KEY);
   state.favs = Array.isArray(favs) ? favs.filter(function (f) { return f && f.id != null && isFinite(f.lat) && isFinite(f.lon); }).map(function (f) { f.id = String(f.id); return f; }) : [];
   var places = recall(PLACES_KEY);

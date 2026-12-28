@@ -7,8 +7,16 @@
 <meta name="description" content="CarbuMalin trouve les stations-service les moins chères autour de vous : prix officiels déclarés au gouvernement, coût réel du plein, stations ouvertes maintenant.">
 <meta name="application-name" content="CarbuMalin">
 <meta name="apple-mobile-web-app-title" content="CarbuMalin">
-<meta name="theme-color" content="#0a7d3e" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1211" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#10b981">
+<meta name="color-scheme" content="light dark">
+<script>
+/* Thème appliqué avant l'affichage (pas de flash) : réglage « carburant-theme » = auto | clair | sombre */
+(function () {
+  var t = "auto"; try { t = JSON.parse(localStorage.getItem("carburant-theme")) || "auto"; } catch (e) {}
+  var dark = t === "sombre" || (t === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.classList.toggle("dark", dark);
+})();
+</script>
 <meta property="og:title" content="CarbuMalin">
 <meta property="og:description" content="Les stations-service les moins chères autour de vous.">
 <meta property="og:image" content="logo.png">
@@ -20,140 +28,167 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-<div class="wrap">
-  <div class="update" id="updateBar" hidden></div>
-  <header>
-    <h1><img class="logo" src="logo.png" alt="" width="512" height="512">CarbuMalin</h1>
-    <p class="sub"><span class="tag" id="headerTag">E10</span> <span id="subText">moins cher autour de vous</span></p>
-    <p class="lede">Les stations-service les moins chères autour de vous ou sur votre trajet, d’après les prix déclarés par les stations au gouvernement.</p>
-    <div class="install-row" id="installRow" hidden>
-      <button class="btn install" type="button" data-install>⤓ Installer l’application</button>
-    </div>
-    <p class="install-row" id="installDoneRow" hidden><span class="install-done">✓ Application installée</span></p>
-  </header>
+<body data-view="near">
+<div class="update" id="updateBar" hidden></div>
 
-  <section class="panel" aria-label="Recherche">
-    <div class="tabs" role="tablist" aria-label="Type de recherche">
-      <button class="tab" role="tab" id="tabNear" type="button" data-mode="near" aria-selected="true" aria-controls="nearBox">📍 Autour de moi</button>
-      <button class="tab" role="tab" id="tabTrip" type="button" data-mode="trip" aria-selected="false" aria-controls="tripBox">🛣️ Sur mon trajet</button>
-    </div>
-    <div id="nearBox" role="tabpanel" aria-labelledby="tabNear" class="mode-box">
-    <div class="row">
-      <button class="btn primary" id="locate" type="button">Me localiser</button>
+<header class="hero" id="hero">
+  <div class="hd">
+    <img class="logo" src="logo.png" alt="" width="512" height="512">
+    <h1>CarbuMalin</h1>
+    <label class="fuel-pill" for="fuel"><span aria-hidden="true">⛽</span><span class="sr">Carburant</span>
+      <select id="fuel" aria-label="Carburant">
+        <option value="e10" selected>E10</option>
+        <option value="gazole">Gazole</option>
+        <option value="sp95">SP95</option>
+        <option value="sp98">SP98</option>
+        <option value="e85">E85</option>
+        <option value="gplc">GPLc</option>
+      </select>
+    </label>
+  </div>
+  <div id="board" class="hero-best" aria-live="polite"></div>
+  <span class="sr"><span id="headerTag">E10</span> <span id="subText">moins cher autour de vous</span></span>
+</header>
+
+<main class="wrap">
+  <!-- ===== Autour de moi / Sur mon trajet ===== -->
+  <section class="float view-search" aria-label="Recherche">
+    <div id="nearBox" class="mode-box">
       <form class="search" id="searchForm" role="search">
-        <div class="ac">
-          <input id="q" type="search" placeholder="Ville ou adresse" autocomplete="off" aria-label="Ville ou adresse"
+        <span class="ac">
+          <input id="q" type="search" placeholder="🔎 Ville ou adresse" autocomplete="off" aria-label="Ville ou adresse"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acList">
           <ul class="ac-list" id="acList" role="listbox" aria-label="Suggestions d’adresses" hidden></ul>
-        </div>
-        <button class="btn" type="submit">Chercher</button>
+        </span>
+        <button class="btn go" type="submit" aria-label="Chercher">→</button>
       </form>
+      <div class="chips-row">
+        <button class="pill dark-pill" id="locate" type="button">📍 Ma position</button>
+        <span class="places" id="places" aria-label="Lieux enregistrés"></span>
+      </div>
     </div>
-    <div class="places" id="places" aria-label="Lieux enregistrés"></div>
-    </div>
-    <form id="tripBox" role="tabpanel" aria-labelledby="tabTrip" class="mode-box trip" hidden>
+    <form id="tripBox" class="mode-box trip" hidden>
       <div class="trip-fields">
-        <label class="field" for="tripFrom">Départ
-          <span class="ac"><input id="tripFrom" type="search" placeholder="Ma position" autocomplete="off"
+        <label class="field" for="tripFrom"><span>Départ</span>
+          <span class="ac"><input id="tripFrom" type="search" placeholder="📍 Ma position" autocomplete="off"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acFrom">
           <ul class="ac-list" id="acFrom" role="listbox" aria-label="Suggestions pour le départ" hidden></ul></span>
         </label>
         <button class="btn swap" id="tripSwap" type="button" aria-label="Inverser départ et arrivée" title="Inverser">⇅</button>
-        <label class="field" for="tripTo">Arrivée
-          <span class="ac"><input id="tripTo" type="search" placeholder="Ville ou adresse d’arrivée" autocomplete="off"
+        <label class="field" for="tripTo"><span>Arrivée</span>
+          <span class="ac"><input id="tripTo" type="search" placeholder="🏁 Ville ou adresse d’arrivée" autocomplete="off"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acTo">
           <ul class="ac-list" id="acTo" role="listbox" aria-label="Suggestions pour l’arrivée" hidden></ul></span>
         </label>
       </div>
-      <button class="btn primary" type="submit">Trouver les stations sur le trajet</button>
-      <p class="hint">Laissez « Départ » vide pour partir de votre position.</p>
+      <button class="btn primary wide" type="submit">Trouver les stations sur le trajet</button>
     </form>
-    <div class="opts">
-      <label for="fuel">Carburant
-        <select id="fuel">
-          <option value="e10" selected>E10</option>
-          <option value="gazole">Gazole</option>
-          <option value="sp95">SP95</option>
-          <option value="sp98">SP98</option>
-          <option value="e85">E85</option>
-          <option value="gplc">GPLc</option>
-        </select>
-      </label>
-      <label for="radius" id="radiusWrap">Rayon
-        <select id="radius">
-          <option value="3">3 km</option>
-          <option value="5">5 km</option>
-          <option value="10" selected>10 km</option>
-          <option value="20">20 km</option>
-          <option value="30">30 km</option>
-          <option value="50">50 km</option>
-        </select>
-      </label>
-      <label for="detour" id="detourWrap" hidden>Écart max. de la route
-        <select id="detour">
-          <option value="1">1 km</option>
-          <option value="2" selected>2 km</option>
-          <option value="5">5 km</option>
-        </select>
-      </label>
-      <label for="sort">Trier par
-        <select id="sort">
-          <option value="prix" selected>Prix au litre</option>
-          <option value="cout">Coût réel du plein</option>
-          <option value="dist" id="sortDist">Distance</option>
-        </select>
-      </label>
-      <label for="liters">Plein (litres)
-        <input id="liters" type="number" inputmode="numeric" min="5" max="120" step="1" value="50">
-      </label>
-      <label for="conso">Conso (L/100 km)
-        <input id="conso" type="number" inputmode="decimal" min="1" max="30" step="0.1" value="6.5">
-      </label>
-      <label for="kmYear">Km par an
-        <input id="kmYear" type="number" inputmode="numeric" min="0" max="200000" step="500" value="12000">
-      </label>
-    </div>
-    <div class="toggles">
-      <label class="check" for="fresh"><input id="fresh" type="checkbox"> Prix de moins de 3 jours</label>
-      <label class="check" for="openNow"><input id="openNow" type="checkbox"> Ouverte maintenant</label>
-      <label class="check" for="only24"><input id="only24" type="checkbox"> Ouverte 24 h/24</label>
-    </div>
-    <details class="more-filters" id="moreFilters">
-      <summary>Enseigne et services <span class="badge" id="filterCount" hidden></span></summary>
-      <div class="mf-body">
-        <label class="field" for="brandSel">Enseigne
-          <select id="brandSel"><option value="">Toutes les enseignes</option></select>
-        </label>
-        <fieldset class="svc">
-          <legend>Services indispensables</legend>
-          <div class="svc-list" id="svcList"><p class="hint">Lancez une recherche pour voir les services proposés.</p></div>
-        </fieldset>
-        <button class="btn" id="clearFilters" type="button">Effacer ces filtres</button>
-      </div>
-    </details>
+    <div class="stats" id="stats" hidden></div>
     <div class="statusbar">
       <p class="status" id="status" role="status" aria-live="polite"></p>
       <span class="tools">
-        <button class="btn small" id="refresh" type="button" hidden>↻ Actualiser</button>
-        <button class="btn small" id="share" type="button" hidden>Partager</button>
+        <button class="pill" id="refresh" type="button" hidden>↻ Actualiser</button>
+        <button class="pill" id="share" type="button" hidden>↗ Partager</button>
       </span>
     </div>
   </section>
 
-  <section class="favs" id="favs" aria-label="Mes stations" hidden></section>
-  <div id="board"></div>
-  <div id="map" aria-label="Carte des stations"></div>
-  <p class="legend" id="legend" hidden><span class="lg lg-low"></span> moins chères <span class="lg lg-mid"></span> dans la moyenne <span class="lg lg-high"></span> plus chères</p>
-  <div id="results"></div>
+  <div class="install-row view-search" id="installRow" hidden>
+    <button class="btn install" type="button" data-install>⤓ Installer l’application</button>
+  </div>
+  <p class="install-row view-search" id="installDoneRow" hidden><span class="install-done">✓ Application installée</span></p>
 
-  <footer>
-    <p><button class="install-link" type="button" data-install hidden>⤓ Installer l’application</button></p>
-    <p>Sur un trajet, CarbuMalin calcule l’itinéraire en voiture puis garde les stations proches de la route ; le détour indiqué est estimé (aller-retour depuis la route).</p>
-    <p>Le coût réel ajoute le carburant consommé pour l’aller-retour jusqu’à la station, avec la consommation indiquée ci-dessus. La distance est calculée par la route pour les stations les mieux placées (itinéraires <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>, données OpenStreetMap), à vol d’oiseau pour les autres. La tendance des stations suivies se construit au fil de vos visites et reste dans ce navigateur. « Ouverte maintenant » s’appuie sur les horaires déclarés par les stations ; celles qui n’en déclarent aucun restent affichées.</p>
-    <p>Source : <a href="https://www.data.gouv.fr/fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree/" target="_blank" rel="noopener">Prix des carburants en France, flux instantané</a> (data.economie.gouv.fr, Licence Ouverte 2.0), <a href="https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage" target="_blank" rel="noopener">géocodage de la Géoplateforme IGN</a> (Base Adresse Nationale) et enseignes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>, rapprochées de chaque station par leur position (une enseigne peut manquer ou être inexacte). Les prix sont ceux déclarés par les stations et peuvent différer à la pompe.</p>
-  </footer>
-</div>
+  <div class="mapbox view-search"><div id="map" aria-label="Carte des stations"></div>
+    <p class="legend" id="legend" hidden><span class="lg lg-low"></span> moins chères <span class="lg lg-mid"></span> moyenne <span class="lg lg-high"></span> plus chères</p>
+  </div>
+
+  <div class="listhead view-search" id="listHead" hidden>
+    <p class="count" id="countText"></p>
+    <label class="sort" for="sort">Trier
+      <select id="sort">
+        <option value="prix" selected>Prix au litre</option>
+        <option value="cout">Coût réel du plein</option>
+        <option value="dist" id="sortDist">Distance</option>
+      </select>
+    </label>
+  </div>
+  <div id="results" class="view-search"></div>
+
+  <!-- ===== Mes stations ===== -->
+  <section class="view-favs">
+    <h2 class="page-title">Mes stations</h2>
+    <section class="favs" id="favs" aria-label="Mes stations" hidden></section>
+    <div class="empty" id="favsEmpty"><strong>Aucune station suivie.</strong>Dans une liste, touchez « ☆ Suivre » sur une station : son prix et sa tendance apparaîtront ici.</div>
+  </section>
+
+  <!-- ===== Réglages ===== -->
+  <section class="view-settings" aria-labelledby="setTitle">
+    <h2 class="page-title" id="setTitle">Réglages</h2>
+
+    <div class="grp">
+      <h3>Apparence</h3>
+      <div class="seg" role="radiogroup" aria-label="Thème">
+        <button type="button" role="radio" data-theme="auto">Auto</button>
+        <button type="button" role="radio" data-theme="clair">☀️ Clair</button>
+        <button type="button" role="radio" data-theme="sombre">🌙 Sombre</button>
+      </div>
+    </div>
+
+    <div class="grp">
+      <h3>Mon véhicule</h3>
+      <label class="line" for="fuel2"><span>Carburant</span>
+        <select id="fuel2">
+          <option value="e10">E10</option><option value="gazole">Gazole</option><option value="sp95">SP95</option>
+          <option value="sp98">SP98</option><option value="e85">E85</option><option value="gplc">GPLc</option>
+        </select></label>
+      <label class="line" for="liters"><span>Plein</span><span class="unit"><input id="liters" type="number" inputmode="numeric" min="5" max="120" step="1" value="50"> L</span></label>
+      <label class="line" for="conso"><span>Consommation</span><span class="unit"><input id="conso" type="number" inputmode="decimal" min="1" max="30" step="0.1" value="6.5"> L/100 km</span></label>
+      <label class="line" for="kmYear"><span>Kilomètres par an</span><span class="unit"><input id="kmYear" type="number" inputmode="numeric" min="0" max="200000" step="500" value="12000"> km</span></label>
+    </div>
+
+    <div class="grp">
+      <h3>Recherche</h3>
+      <label class="line" for="radius" id="radiusWrap"><span>Rayon autour de moi</span>
+        <select id="radius">
+          <option value="3">3 km</option><option value="5">5 km</option><option value="10" selected>10 km</option>
+          <option value="20">20 km</option><option value="30">30 km</option><option value="50">50 km</option>
+        </select></label>
+      <label class="line" for="detour" id="detourWrap"><span>Écart max. de la route</span>
+        <select id="detour"><option value="1">1 km</option><option value="2" selected>2 km</option><option value="5">5 km</option></select></label>
+      <label class="line" for="fresh"><span>Prix de moins de 3 jours</span><input class="tg" id="fresh" type="checkbox"></label>
+      <label class="line" for="openNow"><span>Ouverte maintenant</span><input class="tg" id="openNow" type="checkbox"></label>
+      <label class="line" for="only24"><span>Ouverte 24 h/24</span><input class="tg" id="only24" type="checkbox"></label>
+    </div>
+
+    <div class="grp">
+      <h3>Enseigne et services <span class="badge" id="filterCount" hidden></span></h3>
+      <label class="line" for="brandSel"><span>Enseigne</span><select id="brandSel"><option value="">Toutes</option></select></label>
+      <div class="svc"><p class="svc-t">Services indispensables</p>
+        <div class="svc-list" id="svcList"><p class="hint">Lancez une recherche pour voir les services proposés.</p></div></div>
+      <button class="pill" id="clearFilters" type="button">Effacer ces filtres</button>
+    </div>
+
+    <div class="grp">
+      <h3>Lieux</h3>
+      <div id="placesSet"></div>
+      <p class="hint">Pour enregistrer un lieu : faites une recherche, puis touchez « 🏠 Domicile + » ou « 💼 Travail + » sous la barre de recherche.</p>
+    </div>
+
+    <div class="grp">
+      <h3>Application</h3>
+      <div class="line"><span>Installer CarbuMalin</span><button class="pill install-link" type="button" data-install hidden>⤓ Installer</button><span class="muted" id="appInfo"></span></div>
+      <p class="hint">Le coût réel ajoute le carburant de l’aller-retour jusqu’à la station. Sur un trajet, le détour est estimé depuis la route. « Ouverte maintenant » s’appuie sur les horaires déclarés ; les stations sans horaires restent affichées.</p>
+      <p class="hint">Sources : <a href="https://www.data.gouv.fr/fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree/" target="_blank" rel="noopener">prix des carburants</a> (Licence Ouverte 2.0), <a href="https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage" target="_blank" rel="noopener">géocodage IGN</a>, itinéraires <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>, enseignes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Les prix déclarés peuvent différer à la pompe.</p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Navigation">
+  <button type="button" class="tabb" id="tabNear" data-view="near" aria-current="page"><i aria-hidden="true">📍</i><span>Autour</span></button>
+  <button type="button" class="tabb" id="tabTrip" data-view="trip"><i aria-hidden="true">🛣️</i><span>Trajet</span></button>
+  <button type="button" class="tabb" id="tabFavs" data-view="favs"><i aria-hidden="true">★</i><span>Mes stations</span><b class="nb" id="favCount" hidden></b></button>
+  <button type="button" class="tabb" id="tabSet" data-view="settings"><i aria-hidden="true">⚙️</i><span>Réglages</span></button>
+</nav>
 
 <div class="sheet" id="installSheet" hidden>
   <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="installTitle">
