@@ -3,10 +3,13 @@
    - Leaflet, polices et tuiles de carte : cache, mis à jour en arrière-plan ;
    - prix des carburants : réseau d'abord, derniers prix connus si hors ligne.
    Changez VERSION à chaque mise à jour de index.html pour forcer le rafraîchissement. */
-var VERSION = "carbumalin-v2";
+var VERSION = "carbumalin-v3";
 var SHELL = VERSION + "-app", RUNTIME = VERSION + "-runtime", DATA = VERSION + "-prix";
-var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./logo.png", "./favicon-32.png",
-  "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
+var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./css/style.css", "./js/app.js",
+  "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css",
+  "./fonts/barlow-condensed-latin-600-normal.woff2", "./fonts/barlow-condensed-latin-700-normal.woff2",
+  "./fonts/ibm-plex-sans-latin-400-normal.woff2", "./fonts/ibm-plex-sans-latin-500-normal.woff2", "./fonts/ibm-plex-sans-latin-600-normal.woff2",
+  "./logo.png", "./favicon-32.png", "./apple-touch-icon.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 var MAX_TILES = 300, MAX_DATA = 60;
 
 self.addEventListener("install", function (e) {
@@ -45,9 +48,14 @@ self.addEventListener("fetch", function (e) {
     return;
   }
 
-  /* Fichiers de l'appli */
+  /* Fichiers de l'appli : cache d'abord, mis à jour en arrière-plan */
   if (url.origin === location.origin) {
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (r) { return r || fetch(req); }));
+    e.respondWith(caches.open(SHELL).then(function (c) {
+      return c.match(req, { ignoreSearch: true }).then(function (hit) {
+        var net = fetch(req).then(function (res) { if (res.ok) c.put(req, res.clone()); return res; }).catch(function () { return hit || Response.error(); });
+        return hit || net;
+      });
+    }));
     return;
   }
 
@@ -66,7 +74,7 @@ self.addEventListener("fetch", function (e) {
   }
 
   /* Leaflet, polices, tuiles de carte : cache puis mise à jour en arrière-plan */
-  if (/(^|\.)cdnjs\.cloudflare\.com$|(^|\.)fonts\.(googleapis|gstatic)\.com$|(^|\.)arcgisonline\.com$/.test(url.hostname)) {
+  if (/(^|\.)arcgisonline\.com$/.test(url.hostname)) {
     e.respondWith(caches.open(RUNTIME).then(function (c) {
       return c.match(req).then(function (hit) {
         var net = fetch(req).then(function (res) {
