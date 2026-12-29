@@ -57,6 +57,7 @@ try:
     sh("logcat", "-c")
     note("Installation de l'APK", "Success" in sh("install", "-r", TEST, t=180).stdout)
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"): shell(f"pm grant {PKG} android.permission.{p}")
+    shell("settings put secure immersive_mode_confirmations confirmed")   # pas d'avis « plein écran » d'Android
     shell("settings put secure location_mode 3"); sh("emu", "geo", "fix", str(PARIS[0]), str(PARIS[1]))
     shell(f"am start -W -n {PKG}/.MainActivity"); time.sleep(4)
     note("L'appli démarre", bool(shell(f"pidof {PKG}").strip()))
@@ -66,7 +67,7 @@ try:
     oy = max(0, H - round(js("innerHeight*devicePixelRatio"))); photo("1-ouverture")
     note("Plein écran (barres d'Android masquées)", oy < 5 or "cutout" in shell("dumpsys window displays").lower())
     note("Écran maintenu allumé", "KEEP_SCREEN_ON" in shell("dumpsys window"))
-    note("Bibliothèque des chiffres chargée", js("!!customElements.get('number-flow')") is True)
+    note("Moteur : " + str(js("(navigator.userAgent.match(/Chrome\\/\\d+/)||[''])[0]")) + (", chiffres animés" if js("!!customElements.get('number-flow')") else ", chiffres fixes (moteur ancien)"), True)
 
     # ---- vraies données
     def prix_dispo():
@@ -87,6 +88,10 @@ try:
     time.sleep(3); photo("2-stations")
     p = js("parseFloat(document.querySelector('.item .pr').textContent.replace(',','.'))")
     note(f"Prix plausible ({p} €)", isinstance(p, (int, float)) and .4 < p < 3.5)
+
+    lu = js("(()=>{const n=document.querySelector('#board number-flow');return n.update?String(n._data?.value??'anime'):n.textContent})()")
+    note(f"Prix du haut lisible ({lu})", bool(lu))
+    js("scrollTo(0,0)"); time.sleep(1); photo("2-stations")
 
     # ---- fiche
     appui(".item .addr", 0, haut=True); time.sleep(1.2); photo("3-fiche")

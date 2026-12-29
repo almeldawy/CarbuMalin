@@ -58,4 +58,4 @@ Les prix sont ceux déclarés par les stations et peuvent différer à la pompe.
 | `tests/` | Tests automatiques (navigateur, données simulées) |
 | `original/` | Anciennes versions de `index.html` et `sw.js`, pour revenir en arrière (29/12/2026 : fichiers `*-avant-mouvement*`) |
 
-> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v6`…) pour que les téléphones récupèrent la nouvelle version.
+> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v7`…) pour que les téléphones récupèrent la nouvelle version.

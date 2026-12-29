@@ -9,7 +9,7 @@ var Mouv = (function () {
   /* Chiffres qui défilent comme à la pompe */
   function nombre(el, v, fmt) {
     if (!el) return;
-    if (!el.update) { el.textContent = new Intl.NumberFormat("fr-FR", NF[fmt]).format(v); return; }
+    if (!el.update) { el.textContent = (el.numberPrefix || "") + new Intl.NumberFormat("fr-FR", NF[fmt]).format(v); return; }
     if (!el.dataset.pret) { el.locales = "fr-FR"; el.format = NF[fmt]; el.dataset.pret = "1"; }
     el.update(v);
   }
