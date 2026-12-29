@@ -96,8 +96,11 @@ try:
     # ---- fiche
     appui(".item .addr", 0, haut=True); time.sleep(1.2); photo("3-fiche")
     note("La fiche s'ouvre", js("!stSheet.hidden") is True)
-    x, y, _ = point(".tirette"); glisser(x, y, x, y + H * .35, 300); time.sleep(1)
-    note("La fiche se ferme en la tirant vers le bas", js("stSheet.hidden") is True)
+    js("window.J=[];['pointerdown','pointermove','pointerup','pointercancel','click'].forEach(t=>document.addEventListener(t,e=>J.push(t[7]+(t=='click'?'k':'')+Math.round(e.clientY)+(e.target.className||e.target.id)),true))")
+    x, y, _ = point(".tirette"); glisser(x, y, x, y + H * .35, 600); time.sleep(1.5)
+    ferme = js("stSheet.hidden") is True
+    note("La fiche se ferme en la tirant vers le bas", ferme)
+    if not ferme: print("   détail :", y, js("J.slice(0,6).concat(J.slice(-4)).join(' ')+' | '+stSheet.className+' | '+document.querySelector('.st-box').style.cssText")); photo("3b-fiche-non-fermee")
     appui(".item .addr", 0); time.sleep(1.2); shell("input keyevent KEYCODE_BACK"); time.sleep(1)
     note("Le bouton Retour ferme la fiche sans quitter", js("stSheet.hidden") is True and bool(shell(f"pidof {PKG}").strip()))
 

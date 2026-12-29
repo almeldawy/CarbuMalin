@@ -3,7 +3,7 @@
    - Leaflet, polices et tuiles de carte : cache, mis à jour en arrière-plan ;
    - prix des carburants : réseau d'abord, derniers prix connus si hors ligne.
    Changez VERSION à chaque mise à jour de index.html pour forcer le rafraîchissement. */
-var VERSION = "carbumalin-v7";
+var VERSION = "carbumalin-v8";
 var SHELL = VERSION + "-app", RUNTIME = VERSION + "-runtime", DATA = VERSION + "-prix";
 var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./css/style.css", "./css/mouvement.css", "./js/app.js", "./js/mouvement.js",
   "./vendor/mouvement/number-flow.js", "./vendor/mouvement/dnd-kit.js",

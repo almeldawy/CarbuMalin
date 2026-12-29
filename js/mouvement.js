@@ -51,8 +51,10 @@ var Mouv = (function () {
     poig.className = "tirette"; poig.setAttribute("aria-hidden", "true"); boite.prepend(poig);
     poig.addEventListener("pointerdown", function (e) { y0 = e.clientY; y = 0; t0 = Date.now(); boite.style.animation = "none"; poig.setPointerCapture(e.pointerId); });
     poig.addEventListener("pointermove", function (e) { if (y0 === null) return; y = Math.max(0, e.clientY - y0); boite.style.transform = "translateY(" + y + "px)"; });
-    function lacher() {
-      if (y0 === null) return; y0 = null;
+    function lacher(e) {
+      if (y0 === null) return;
+      if (e.type === "pointerup") y = Math.max(0, e.clientY - y0);   /* geste très bref : la dernière position compte */
+      y0 = null;
       boite.style.animation = "";
       var vite = y > 24 && y / Math.max(1, Date.now() - t0) > .5;
       if (y > 110 || vite) { s.style.setProperty("--tire", y + "px"); clore(); return; }

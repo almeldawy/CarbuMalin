@@ -6,9 +6,11 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -220,6 +222,12 @@ public class MainActivity extends Activity {
 
     /** Fonctions appelées depuis la page (window.CarbuAndroid) */
     private class Bridge {
+        /** Bande autour de la caméra : même couleur que le haut de la page */
+        @JavascriptInterface
+        public void setDark(boolean sombre) {
+            runOnUiThread(() -> ((View) web.getParent()).setBackgroundColor(Color.parseColor(sombre ? "#0b0d16" : "#10b981")));
+        }
+
         @JavascriptInterface
         public boolean shareText(String title, String text) {
             try {
