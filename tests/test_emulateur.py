@@ -54,6 +54,8 @@ def glisser(x1, y1, x2, y2, ms): shell(f"input swipe {x1:.0f} {y1:.0f} {x2:.0f} 
 ox = oy = 0
 
 try:
+    # le téléphone vient de démarrer : on le laisse finir de se préparer
+    attendre(lambda: float(shell("cat /proc/loadavg").split()[0]) < 4, 120, 5)
     sh("logcat", "-c")
     note("Installation de l'APK", "Success" in sh("install", "-r", TEST, t=180).stdout)
     for p in ("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"): shell(f"pm grant {PKG} android.permission.{p}")
@@ -61,7 +63,14 @@ try:
     shell("settings put secure location_mode 3"); sh("emu", "geo", "fix", str(PARIS[0]), str(PARIS[1]))
     shell(f"am start -W -n {PKG}/.MainActivity"); time.sleep(4)
     note("L'appli démarre", bool(shell(f"pidof {PKG}").strip()))
-    note("La page répond", bool(attendre(lambda: brancher() and js("typeof Mouv") == "object", 40, 2)))
+    t0 = time.time()
+    pret = lambda: brancher() and js("typeof Mouv") == "object"
+    ok = attendre(pret, 120, 3)
+    if not ok:   # une seule relance, signalée dans le rapport
+        note("Premier affichage trop long : appli relancée", False, grave=False); photo("0-premier-affichage")
+        shell(f"am force-stop {PKG}"); time.sleep(3); shell(f"am start -W -n {PKG}/.MainActivity"); ok = attendre(pret, 120, 3)
+    note(f"La page répond (en {time.time() - t0:.0f} s)", bool(ok))
+    if not ok: raise SystemExit
     # décalage éventuel de la page (encoche)
     m = re.search(r"Physical size: (\d+)x(\d+)", shell("wm size")); H = int(m[2]); W = int(m[1])
     oy = max(0, H - round(js("innerHeight*devicePixelRatio"))); photo("1-ouverture")
@@ -130,7 +139,7 @@ try:
     # ---- fermeture, réouverture sans réseau
     shell(f"am force-stop {PKG}"); shell("svc wifi disable"); shell("svc data disable"); time.sleep(3)
     shell(f"am start -W -n {PKG}/.MainActivity"); time.sleep(4); ox = 0
-    attendre(lambda: brancher() and js("typeof Mouv") == "object", 40, 2)
+    attendre(pret, 120, 3)
     note("Sans réseau : l'appli s'ouvre", js("document.querySelectorAll('.tabb').length") == 4)
     appui("#tabFavs"); time.sleep(1.5); photo("9-sans-reseau")
     note("Stations suivies et ordre conservés", js(ordre) == ap)
