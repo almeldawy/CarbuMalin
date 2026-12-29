@@ -88,7 +88,10 @@ var Mouv = (function () {
     dnd().then(function () {
       if (!liste.isConnected || nettoyer) return;
       var K = window.DndKit, nom = function (s) { return (s && s.element && s.element.dataset.nom) || "Station"; };
-      var m = new K.DragDropManager({ plugins: function (d) {
+      var m = new K.DragDropManager({
+        /* au doigt, la poignée répond tout de suite (sans réglage : appui prolongé d'un quart de seconde) */
+        sensors: function (d) { return d.map(function (s) { return s === K.PointerSensor ? s.configure({ activationConstraints: [new K.PointerActivationConstraints.Distance({ value: 4 })] }) : s; }); },
+        plugins: function (d) {
         return d.filter(function (p) { return p !== K.Accessibility; }).concat(K.Accessibility.configure({
           screenReaderInstructions: { draggable: "Espace pour prendre, flèches pour déplacer, Espace pour poser, Échap pour annuler." },
           announcements: { dragstart: function (e) { return nom(e.operation.source) + " : prise"; }, dragover: function (e) { return e.operation.source ? nom(e.operation.source) + " : position " + (e.operation.source.index + 1) : ""; }, dragend: function (e) { return e.canceled ? "Déplacement annulé" : nom(e.operation.source) + " : posée"; } }

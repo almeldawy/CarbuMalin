@@ -28,7 +28,7 @@ Les réglages, stations suivies et enseignes déjà chargées restent dans le na
 
 ## Appli Android
 
-Le workflow `.github/workflows/apk.yml` reconstruit l'APK à chaque modification du dépôt et le publie dans **Releases** (les 3 dernières versions sont gardées). L'appli contient tout le site (pas besoin de réseau pour l'ouvrir), s'affiche en plein écran, garde l'écran allumé, demande la position seulement quand on en a besoin, propose le choix du GPS pour l'itinéraire et signale les nouvelles versions.
+Le workflow `.github/workflows/apk.yml` reconstruit l'APK à chaque modification du dépôt, l'essaie sur un téléphone Android virtuel (`tests/test_emulateur.py`, résultats et captures dans la branche `resultats-test`) et le publie, si le test réussit, dans **Releases** (les 3 dernières versions sont gardées). L'appli contient tout le site (pas besoin de réseau pour l'ouvrir), s'affiche en plein écran, garde l'écran allumé, demande la position seulement quand on en a besoin, propose le choix du GPS pour l'itinéraire et signale les nouvelles versions.
 
 Mise à jour : installer le nouvel APK par-dessus l'ancien.
 
@@ -58,4 +58,4 @@ Les prix sont ceux déclarés par les stations et peuvent différer à la pompe.
 | `tests/` | Tests automatiques (navigateur, données simulées) |
 | `original/` | Anciennes versions de `index.html` et `sw.js`, pour revenir en arrière (29/12/2026 : fichiers `*-avant-mouvement*`) |
 
-> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v5`…) pour que les téléphones récupèrent la nouvelle version.
+> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v6`…) pour que les téléphones récupèrent la nouvelle version.

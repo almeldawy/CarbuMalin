@@ -1,23 +1,23 @@
-# Construit l'APK Android de CarbuMalin à chaque modification du dépôt,
-# puis le publie dans « Releases » :
+# Construit l'APK Android de CarbuMalin à chaque modification du dépôt, l'essaie sur un téléphone
+# Android virtuel, puis le publie dans « Releases » seulement si le test réussit :
 #   https://github.com/almeldawy/CarbuMalin/releases/latest/download/CarbuMalin.apk
 name: APK Android
 
 on:
   push:
-    branches: [main]
-    paths-ignore: ['README.md', 'tests/**']
+    branches: [main, essai]   # « essai » : construit et teste sans publier
+    paths-ignore: ['README.md', 'original/**']
   workflow_dispatch:
 
 permissions:
   contents: write
 
 concurrency:
-  group: apk
+  group: apk-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  apk:
+  construire:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -61,12 +61,13 @@ jobs:
           CARBU_KS_PASS: ${{ secrets.CARBU_KS_PASS || 'carbumalin-apk' }}
           CARBU_KEY_PASS: ${{ secrets.CARBU_KEY_PASS || 'carbumalin-apk' }}
           CARBU_KEY_ALIAS: ${{ secrets.CARBU_KEY_ALIAS || 'carbumalin' }}
-        run: gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease assembleDebug --no-daemon --stacktrace
 
       - name: Vérifier l'APK
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk CarbuMalin.apk
-          ls -la CarbuMalin.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk CarbuMalin-test.apk
+          ls -la CarbuMalin*.apk
           unzip -l CarbuMalin.apk | grep -E "assets/www/(index.html|js/app.js|vendor/leaflet/leaflet.js)"
           AS=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
           "$AS" verify --verbose --print-certs CarbuMalin.apk | grep -E "Verified|Signer #1 certificate DN|SHA-256"
@@ -74,8 +75,53 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CarbuMalin-apk
-          path: CarbuMalin.apk
+          path: |
+            CarbuMalin.apk
+            CarbuMalin-test.apk
           retention-days: 7
+
+  tester:
+    needs: construire
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: CarbuMalin-apk
+      - name: Activer l'accélération du téléphone virtuel
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          pip install websocket-client
+      - name: Essayer l'APK sur un téléphone Android 14 virtuel
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu guest -no-boot-anim -camera-back none
+          script: python3 tests/test_emulateur.py CarbuMalin-test.apk CarbuMalin.apk
+      - name: Enregistrer captures et rapport dans la branche « resultats-test »
+        if: always()
+        run: |
+          mkdir -p resultats-test && cd resultats-test
+          git init -q -b resultats-test
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git add -A && git commit -q --allow-empty -m "Test de l'APK du $(date -u '+%d/%m/%Y %H:%M') — ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultats-test
+
+  publier:
+    needs: [construire, tester]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: CarbuMalin-apk
 
       - name: Publier dans Releases
         uses: softprops/action-gh-release@v2
