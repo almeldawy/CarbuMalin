@@ -3,9 +3,10 @@
    - Leaflet, polices et tuiles de carte : cache, mis à jour en arrière-plan ;
    - prix des carburants : réseau d'abord, derniers prix connus si hors ligne.
    Changez VERSION à chaque mise à jour de index.html pour forcer le rafraîchissement. */
-var VERSION = "carbumalin-v4";
+var VERSION = "carbumalin-v5";
 var SHELL = VERSION + "-app", RUNTIME = VERSION + "-runtime", DATA = VERSION + "-prix";
-var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./css/style.css", "./js/app.js",
+var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./css/style.css", "./css/mouvement.css", "./js/app.js", "./js/mouvement.js",
+  "./vendor/mouvement/number-flow.js", "./vendor/mouvement/dnd-kit.js",
   "./vendor/leaflet/leaflet.js", "./vendor/leaflet/leaflet.css",
   "./fonts/barlow-condensed-latin-600-normal.woff2", "./fonts/barlow-condensed-latin-700-normal.woff2",
   "./fonts/ibm-plex-sans-latin-400-normal.woff2", "./fonts/ibm-plex-sans-latin-500-normal.woff2", "./fonts/ibm-plex-sans-latin-600-normal.woff2",
@@ -13,7 +14,8 @@ var SHELL_FILES = ["./", "./index.html", "./manifest.json", "./css/style.css", "
 var MAX_TILES = 300, MAX_DATA = 60;
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(SHELL).then(function (c) { return c.addAll(SHELL_FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(SHELL).then(function (c) { /* « reload » : fichiers pris sur le serveur, jamais dans la mémoire du navigateur */
+    return c.addAll(SHELL_FILES.map(function (f) { return new Request(f, { cache: "reload" }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
@@ -38,9 +40,9 @@ self.addEventListener("fetch", function (e) {
 
   /* Page de l'appli : réseau d'abord (pour avoir la dernière version), sinon cache */
   if (req.mode === "navigate" && url.origin === location.origin) {
-    e.respondWith(fetch(req).then(function (res) {
+    e.respondWith(fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then(function (res) {
       var copy = res.clone();
-      caches.open(SHELL).then(function (c) { c.put("./index.html", copy); });
+      if (res.ok) caches.open(SHELL).then(function (c) { c.put("./index.html", copy); });
       return res;
     }).catch(function () {
       return caches.match("./index.html", { ignoreSearch: true }).then(function (r) { return r || caches.match("./"); });

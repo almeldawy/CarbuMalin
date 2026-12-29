@@ -22,7 +22,7 @@ Trouvez la station-service la moins chère **autour de vous** ou **sur votre tra
 - Couleurs sur la carte : vert = parmi les moins chères, orange = parmi les plus chères.
 - Filtres : prix récents, ouverte maintenant, 24 h/24, **enseigne** et **services** (lavage, gonflage, boutique…).
 - **Fiche station** : tous les prix et leur date, horaires de la semaine, services, itinéraire (choix du GPS), partage d'un lien vers la station.
-- Stations suivies (★) avec tendance des prix, lien partageable, fonctionnement hors ligne (derniers prix connus).
+- Stations suivies (★) à ranger dans l'ordre voulu, avec tendance des prix, lien partageable, fonctionnement hors ligne (derniers prix connus).
 
 Les réglages, stations suivies et enseignes déjà chargées restent dans le navigateur ou le téléphone. Il n'y a ni compte ni serveur.
 
@@ -50,10 +50,12 @@ Les prix sont ceux déclarés par les stations et peuvent différer à la pompe.
 | --- | --- |
 | `index.html` | Page de l'appli |
 | `css/style.css`, `js/app.js` | Styles et fonctionnement |
+| `css/mouvement.css`, `js/mouvement.js` | Animations : prix qui défilent, listes qui glissent, fiches à tirer |
+| `vendor/mouvement/` | NumberFlow, dnd kit (MIT) et licence des icônes Tabler (MIT) |
 | `vendor/leaflet/`, `fonts/` | Carte et polices, inclus pour fonctionner hors ligne |
 | `manifest.json`, `sw.js` | Appli installable et mode hors ligne (site) |
 | `android/` | Projet de l'appli Android |
 | `tests/` | Tests automatiques (navigateur, données simulées) |
-| `original/` | Anciennes versions de `index.html` et `sw.js`, pour revenir en arrière |
+| `original/` | Anciennes versions de `index.html` et `sw.js`, pour revenir en arrière (29/12/2026 : fichiers `*-avant-mouvement*`) |
 
-> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v4`…) pour que les téléphones récupèrent la nouvelle version.
+> À chaque mise à jour du site, augmentez `VERSION` en haut de `sw.js` (`carbumalin-v5`…) pour que les téléphones récupèrent la nouvelle version.

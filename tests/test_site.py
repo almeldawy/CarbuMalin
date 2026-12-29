@@ -111,11 +111,11 @@ with sync_playwright() as p:
         check("fiche : prix, horaires, services", "Gazole" in txt and "SP98" in txt and "aujourd’hui" in txt)
         if scheme == "light": pg.screenshot(path="/tmp/t/fiche.png")
         if scheme == "dark": pg.screenshot(path="/tmp/t/fiche-dark.png")
-        pg.click("#stClose")
+        pg.click("#stClose"); pg.wait_for_timeout(300)
         check("fiche fermée", not pg.is_visible("#stSheet"))
         # trajet
         pg.click("#tabTrip")
-        pg.fill("#tripFrom", "Paris"); pg.fill("#tripTo", "Lyon")
+        pg.wait_for_timeout(450); pg.fill("#tripFrom", "Paris"); pg.fill("#tripTo", "Lyon"); pg.evaluate("document.activeElement.blur()")
         pg.click("#tripBox button[type=submit]"); pg.wait_for_timeout(2500)
         ids = [int(x) for x in pg.locator(".item").evaluate_all("els => els.map(e => e.dataset.id)")]
         check("trajet : stations proches seulement (%d)" % len(ids), len(ids) == 22 and not any(2000 <= i < 2015 and (i - 2000) % 3 == 2 for i in ids))

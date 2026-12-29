@@ -24,7 +24,7 @@ with sync_playwright() as p:
     sh = pg.evaluate("window.__shared")
     check("APK : partage par Android avec lien du site", sh and sh[0][1].startswith("https://almeldawy.github.io/CarbuMalin/?"))
     pg.locator(".item .addr").first.click(); pg.wait_for_timeout(200)
-    r = pg.evaluate("window.carbuBack()")
+    r = pg.evaluate("window.carbuBack()"); pg.wait_for_timeout(300)
     check("APK : Retour ferme la fiche", r is True and not pg.is_visible("#stSheet"))
     check("APK : Retour sans fenêtre → quitter", pg.evaluate("window.carbuBack()") is False)
     check("APK : aucune erreur", not errs)

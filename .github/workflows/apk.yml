@@ -45,7 +45,7 @@ jobs:
           rsync -a --exclude '.git' --exclude '.github' --exclude 'android' --exclude 'tests' \
                    --exclude 'README.md' --exclude 'original' --exclude 'sw.js' ./ "$W/"
           echo "Fichiers inclus : $(find "$W" -type f | wc -l)"
-          test -f "$W/index.html" && test -f "$W/js/app.js" && test -f "$W/vendor/leaflet/leaflet.js"
+          test -f "$W/index.html" && test -f "$W/js/app.js" && test -f "$W/vendor/leaflet/leaflet.js" && test -f "$W/js/mouvement.js" && test -f "$W/vendor/mouvement/number-flow.js"
 
       - name: Clé de signature (secret du dépôt si défini, sinon clé du projet)
         env:

@@ -22,7 +22,7 @@
   var ROAD_TIMEOUT = 12000;
   var HIST_KEY = "carburant-historique", HIST_DAYS = 60, TREND_DAYS = 7;
   var PLACES_KEY = "carburant-lieux";
-  var PLACES = { home: { icon: "🏠", name: "Domicile" }, work: { icon: "💼", name: "Travail" } };
+  var PLACES = { home: { icon: Mouv.icone("home"), name: "Domicile" }, work: { icon: Mouv.icone("work"), name: "Travail" } };
   var OSRM_ROUTE = "https://router.project-osrm.org/route/v1/driving/";   /* itinéraire complet */
   var TRIP_STEP_KM = 4;        /* un point de recherche tous les 4 km le long de la route */
   var TRIP_CHUNK = 14;         /* cercles par requête */
@@ -439,7 +439,7 @@
   function closeNav() {
     var sh = $("navSheet");
     if (sh.hidden) return;
-    sh.hidden = true;
+    Mouv.fermer(sh);
     if (navReturn && navReturn.focus) navReturn.focus();
     navReturn = null;
   }
@@ -456,7 +456,7 @@
     $("navList").innerHTML = navLinks(lat, lon).map(function (l) {
       return '<a class="btn" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.name) + '</a>';
     }).join("");
-    $("navSheet").hidden = false;
+    Mouv.ouvrir($("navSheet"));
     var first = $("navList").querySelector("a");
     if (first) first.focus();
     return true;
@@ -552,7 +552,7 @@
       '</div>' +
       '<div class="st-acts">' +
         '<a class="btn primary"' + navAttrs(s, stationName(s)).replace(' class="act nav"', ' data-navbtn="1"') + '>Itinéraire</a>' +
-        '<button class="btn" type="button" data-stfav="' + esc(s.id) + '" aria-pressed="' + fav + '">' + (fav ? "★ Suivie" : "☆ Suivre") + '</button>' +
+        '<button class="btn" type="button" data-stfav="' + esc(s.id) + '" aria-pressed="' + fav + '">' + (fav ? Mouv.icone("starf") + " Suivie" : Mouv.icone("star") + " Suivre") + '</button>' +
         '<button class="btn" type="button" data-stshare="' + esc(s.id) + '">Partager</button>' +
         (markers[s.id] ? '<button class="btn" type="button" data-stmap="' + esc(s.id) + '">Voir sur la carte</button>' : '') +
       '</div>' +
@@ -563,14 +563,14 @@
     /* le bouton Itinéraire de la fiche garde le comportement « choix du GPS » */
     var nb = $("stBody").querySelector("[data-navbtn]");
     if (nb) nb.classList.add("nav");
-    if ($("stSheet").hidden) stReturn = document.activeElement;
-    $("stSheet").hidden = false;
-    $("stSheet").querySelector(".st-box").scrollTop = 0;
+    var neuve = $("stSheet").hidden || $("stSheet").classList.contains("part");
+    if (neuve) { stReturn = document.activeElement; Mouv.ouvrir($("stSheet")); }
+    if (neuve) $("stSheet").querySelector(".st-box").scrollTop = 0;
     $("stX").focus({ preventScroll: true });
   }
   function closeStation() {
-    if ($("stSheet").hidden) return false;
-    $("stSheet").hidden = true;
+    if ($("stSheet").hidden || $("stSheet").classList.contains("part")) return false;
+    Mouv.fermer($("stSheet"));
     stCurrent = null;
     if (stReturn && stReturn.focus) stReturn.focus();
     stReturn = null;
@@ -718,6 +718,7 @@
     var fuel = getSelectedFuel(), maxOff = parseFloat($("detour").value) || 2;
     var fromIn = $("tripFrom"), toIn = $("tripTo");
     store(TRIP_KEY, { from: fromIn.value.trim(), to: toIn.value.trim(), fromLat: fromIn.dataset.lat || "", fromLon: fromIn.dataset.lon || "", toLat: toIn.dataset.lat || "", toLon: toIn.dataset.lon || "" });
+    Mouv.attente(true, $("results"));
     setStatus("Recherche des lieux…");
     var A, B, route;
     Promise.all([resolvePlace(fromIn, ctrl.signal, true), resolvePlace(toIn, ctrl.signal, false)]).then(function (ab) {
@@ -759,6 +760,7 @@
       afterLoad(list, rows.length, ctrl, base);
     }).catch(function (e) {
       if ((e && e.name === "AbortError") || state.tripCtrl !== ctrl) return;
+      Mouv.attente(false, $("results"));
       setStatus(e && e.user ? e.message : "Impossible de calculer le trajet. " + (e && e.message ? e.message + " " : "") + "Vérifiez votre connexion et réessayez.", true);
     });
   }
@@ -847,8 +849,11 @@
 
   function showView(v) {
     if (["near", "trip", "favs", "settings"].indexOf(v) < 0) v = "near";
+    var change = state.view && state.view !== v;
     state.view = v;
     document.body.setAttribute("data-view", v);
+    document.querySelector(".tabbar").style.setProperty("--i", ["near", "trip", "favs", "settings"].indexOf(v));
+    if (change) Mouv.vue(document.querySelector("main"));
     document.querySelectorAll(".tabb").forEach(function (b) {
       if (b.getAttribute("data-view") === v) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -861,6 +866,7 @@
     var t = recall(THEME_KEY) || "auto", dark = themeIsDark(t);
     document.documentElement.classList.toggle("dark", dark);
     document.querySelectorAll(".seg [data-theme]").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-theme") === t); });
+    document.querySelector(".seg").style.setProperty("--i", ["auto", "clair", "sombre"].indexOf(t));
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#0b0d16" : "#10b981");
     if (APP && APP.setDark) { try { APP.setDark(dark); } catch (e) {} }
@@ -1027,6 +1033,7 @@
     saveFavs();
     saveHistory();
     render(true);
+    if (isFav(id)) document.querySelectorAll('.act.fav[data-fav="' + id + '"] .i').forEach(Mouv.rebond);
   }
   function fetchFavs() {
     var ids = state.favs.map(function (f) { return f.id; }).filter(function (id) { return /^\d+$/.test(id); });
@@ -1058,6 +1065,16 @@
     });
   }
   function renderFavs() {
+    if (Mouv.occupe()) return;   /* une station est en cours de déplacement : on redessine après */
+    Mouv.oublierTri();
+    Mouv.agencer($("favs"), ".fav-row", dessinerFavs);
+    var ul = document.querySelector("#favs .fav-list");
+    if (ul && state.view === "favs") Mouv.trier(ul, function (ids) {
+      if (ids) { state.favs.sort(function (a, b) { return ids.indexOf(a.id) - ids.indexOf(b.id); }); saveFavs(); }
+      renderFavs();
+    });
+  }
+  function dessinerFavs() {
     var box = $("favs");
     $("favCount").hidden = !state.favs.length;
     $("favCount").textContent = state.favs.length;
@@ -1076,8 +1093,8 @@
       var oi = d ? openInfo(d, now) : { open: null, label: "" };
       var tr = trendInfo(f.id, fuel.key, p);
       var sub = [];
-      if (f.brand) sub.push(esc(f.ville));
-      sub.push(esc(f.adresse));
+      if (f.brand) sub.push('<span class="cap">' + esc(f.ville) + '</span>');
+      sub.push('<span class="cap">' + esc(f.adresse) + '</span>');
       if (dist != null) sub.push(esc(km1.format(dist)) + " km");
       if (oi.label) sub.push(esc(oi.label));
       var priceHtml, note = "", noteCls = "";
@@ -1096,8 +1113,9 @@
         note = d ? "pas de " + fuel.name : state.favErr ? "prix indisponible" : "chargement…";
       }
       html +=
-        '<li class="fav-row">' +
-          '<button class="star" type="button" data-fav="' + esc(f.id) + '" title="Ne plus suivre" aria-label="Ne plus suivre ' + esc(name) + '">★</button>' +
+        '<li class="fav-row" data-id="' + esc(f.id) + '" data-nom="' + esc(name) + '">' +
+          '<div class="fcol"><button class="star" type="button" data-fav="' + esc(f.id) + '" title="Ne plus suivre" aria-label="Ne plus suivre ' + esc(name) + '">' + Mouv.icone("starf") + '</button>' +
+            (state.favs.length > 1 ? '<button class="poignee" type="button" aria-label="Déplacer ' + esc(name) + '">' + Mouv.icone("grip") + '</button>' : '') + '</div>' +
           '<div class="addr"><b>' + esc(name) + '</b><span>' + sub.join(" · ") + '</span>' +
             (tr ? '<br><span class="trend ' + tr.cls + '" title="Évolution relevée lors de vos visites">' + tr.svg + esc(tr.text) + '</span>' : '') +
             '<br><a' + navAttrs(f, name) + '>Itinéraire</a></div>' +
@@ -1128,6 +1146,10 @@
       : '<div class="intro">Le carburant<br>le moins cher</div><p>Prix officiels déclarés par les stations, mis à jour en continu.</p>';
   }
   function render(noFit) {
+    document.body.classList.remove("charge");
+    Mouv.agencer($("results"), ".item", function () { dessiner(noFit); });
+  }
+  function dessiner(noFit) {
     var fuel = getSelectedFuel(), trip = state.mode === "trip";
     $("headerTag").textContent = fuel.name;
     $("subText").textContent = trip ? "moins cher sur votre trajet" : "moins cher autour de vous";
@@ -1144,7 +1166,7 @@
       board.innerHTML = heroIntro(trip);
       results.innerHTML = trip
         ? '<div class="empty"><strong>Où allez-vous ?</strong>Laissez « Départ » vide pour partir de votre position. Les stations à moins de ' + esc($("detour").value) + ' km de la route seront listées (réglable dans Réglages).</div>'
-        : '<div class="empty"><strong>Où êtes-vous ?</strong>Touchez « 📍 Ma position » ou tapez une ville. Le prix du ' + esc(fuel.name) + ' s’affichera station par station, de la moins chère à la plus chère.</div>';
+        : '<div class="empty"><strong>Où êtes-vous ?</strong>Touchez « Ma position » ou tapez une ville. Le prix du ' + esc(fuel.name) + ' s’affichera station par station, de la moins chère à la plus chère.</div>';
       drawMap([], null, false, null);
       return;
     }
@@ -1171,19 +1193,31 @@
     var gain = realCost(cheapest) - realCost(bestCost);
     var age = ageLabel(cheapest.maj);
     var where = trip ? "km " + Math.round(cheapest.along) + " du trajet" : km1.format(tripKm(cheapest)) + " km";
-    board.innerHTML =
-      '<h2>' + (trip ? 'Le moins cher sur votre trajet' : 'Le moins cher près de vous') + '</h2>' +
-      '<div class="p">' + esc(nf3.format(cheapest.price)) + '<sup>€/L</sup></div>' +
-      '<div class="w">' + esc(cheapest.brand || "") + (cheapest.brand ? " · " : "") + '<span class="cap">' + esc(cheapest.ville) + '</span> · ' + esc(where) +
+    /* le prix reste le même élément d'un affichage à l'autre : ses chiffres peuvent défiler */
+    if (!board.querySelector(".p")) board.innerHTML = '<h2></h2><div class="p"><number-flow></number-flow><sup>€/L</sup></div><div class="w"></div>';
+    board.querySelector("h2").textContent = trip ? "Le moins cher sur votre trajet" : "Le moins cher près de vous";
+    Mouv.nombre(board.querySelector("number-flow"), cheapest.price, "p");
+    board.querySelector(".w").innerHTML =
+      esc(cheapest.brand || "") + (cheapest.brand ? " · " : "") + '<span class="cap">' + esc(cheapest.ville) + '</span> · ' + esc(where) +
         (age ? " · " + esc(age.replace("mis à jour ", "")) : "") +
-        '<button class="open" type="button" data-open="' + esc(cheapest.id) + '">Fiche</button></div>';
-    var st = '<div><b>' + (saving >= 0.05 ? "−" + esc(eur.format(saving)) : "—") + '</b>sur ce plein de ' + esc(liters()) + ' L</div>' +
-      '<div><b>' + (yearly >= 1 ? "≈ " + esc(eur0.format(Math.round(yearly))) : "—") + '</b>économisés par an</div>';
+        '<button class="open" type="button" data-open="' + esc(cheapest.id) + '">Fiche</button>';
+    if (!stats.querySelector("number-flow")) stats.innerHTML = '<div><b><number-flow></number-flow><i hidden>—</i></b><span></span></div><div><b><number-flow></number-flow><i hidden>—</i></b><span>économisés par an</span></div><div class="wide"></div>';
+    var cases = stats.children;
+    cases[0].querySelector("span").textContent = "sur ce plein de " + liters() + " L";
+    [[saving >= 0.05, -saving, "e"], [yearly >= 1, Math.round(yearly), "e0"]].forEach(function (x, n) {
+      var nb = cases[n].querySelector("number-flow");
+      nb.style.display = x[0] ? "" : "none";
+      cases[n].querySelector("i").hidden = x[0];
+      if (n === 1) nb.numberPrefix = "≈ ";
+      if (x[0]) Mouv.nombre(nb, x[1], x[2]);
+    });
+    var st = "";
     if (bestCost.id !== cheapest.id && gain >= 0.3) {
-      st += '<div class="wide">Détour compris, <b>' + esc(bestCost.brand || bestCost.ville) + '</b> (' + esc(nf3.format(bestCost.price)) + ' €, ' +
-        (trip ? 'km ' + Math.round(bestCost.along) : esc(km1.format(tripKm(bestCost))) + ' km') + ') revient <b>' + esc(eur.format(gain)) + ' moins cher</b> sur le plein.</div>';
+      st = 'Détour compris, <b>' + esc(bestCost.brand || bestCost.ville) + '</b> (' + esc(nf3.format(bestCost.price)) + ' €, ' +
+        (trip ? 'km ' + Math.round(bestCost.along) : esc(km1.format(tripKm(bestCost))) + ' km') + ') revient <b>' + esc(eur.format(gain)) + ' moins cher</b> sur le plein.';
     }
-    stats.innerHTML = st;
+    cases[2].innerHTML = st;
+    cases[2].hidden = !st;
     stats.hidden = false;
 
     var list = sorted(all);
@@ -1219,9 +1253,9 @@
             (!s.h24 && oi.label ? '<span class="chip' + (oi.open ? ' ok' : ' stale') + '">' + esc(oi.label) + '</span>' : '') +
             (lbl ? '<span class="chip' + (stale ? ' stale' : '') + '">' + esc(lbl.replace("mis à jour ", "")) + '</span>' : '') +
             '<span class="chip">plein ≈ ' + esc(eur.format(realCost(s))) + '</span>' +
-            (rup.length ? '<span class="chip rupture" title="Rupture signalée pour d’autres carburants">⚠️ ' + esc(rup.join(", ")) + ' en rupture</span>' : '') +
+            (rup.length ? '<span class="chip rupture" title="Rupture signalée pour d’autres carburants">' + Mouv.icone("warn") + ' ' + esc(rup.join(", ")) + ' en rupture</span>' : '') +
             '<span class="acts">' +
-              '<button class="act fav" type="button" data-fav="' + esc(s.id) + '" aria-pressed="' + fav + '">' + (fav ? "★ Suivie" : "☆ Suivre") + '</button>' +
+              '<button class="act fav" type="button" data-fav="' + esc(s.id) + '" aria-pressed="' + fav + '">' + (fav ? Mouv.icone("starf") + " Suivie" : Mouv.icone("star") + " Suivre") + '</button>' +
               '<button class="act show" type="button" data-id="' + esc(s.id) + '">Carte</button>' +
               '<a' + navAttrs(s, stationName(s)) + '>Itinéraire</a>' +
             '</span>' +
@@ -1363,6 +1397,7 @@
     var radius = parseInt($("radius").value, 10);
     var lat = state.lat, lon = state.lon;
     updateUrl();
+    Mouv.attente(true, $("results"));
     setStatus("Recherche des stations " + fuel.name + " dans un rayon de " + radius + " km…");
     fetchStations(lat, lon, radius, ctrl.signal).then(function (res) {
       var ignored = 0, list = [];
@@ -1379,6 +1414,7 @@
       afterLoad(list, res.total, ctrl, base);
     }).catch(function (e) {
       if (e && e.name === "AbortError") return;
+      if (state.ctrl === ctrl) Mouv.attente(false, $("results"));
       setStatus("Impossible de récupérer les prix. " + (e && e.message ? e.message + " " : "") + "Vérifiez votre connexion et réessayez.", true);
     });
   }
@@ -1714,12 +1750,12 @@
     function openSheet(html) {
       lastFocus = document.activeElement;
       $("installBody").innerHTML = html;
-      $("installSheet").hidden = false;
+      Mouv.ouvrir($("installSheet"));
       $("installClose").focus();
     }
     function closeSheet() {
       if ($("installSheet").hidden) return;
-      $("installSheet").hidden = true;
+      Mouv.fermer($("installSheet"));
       if (lastFocus && lastFocus.focus) lastFocus.focus();
       lastFocus = null;
     }
@@ -1796,7 +1832,7 @@
   window.carbuBack = function () {
     if (!$("stSheet").hidden) { closeStation(); return true; }
     if (!$("navSheet").hidden) { closeNav(); return true; }
-    if (!$("installSheet").hidden) { $("installSheet").hidden = true; return true; }
+    if (!$("installSheet").hidden) { Mouv.fermer($("installSheet")); return true; }
     if (map) { try { map.closePopup(); } catch (e) {} }
     return false;
   };
@@ -1823,6 +1859,7 @@
   /* ---------- Démarrage ---------- */
 
   applyTheme();
+  Mouv.tirer($("stSheet"), closeStation);
   initMap();
   loadPrefs();
   $("fuel2").value = $("fuel").value;

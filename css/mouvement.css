@@ -1,0 +1,68 @@
+/* CarbuMalin : mouvements et icônes (s'ajoute à style.css) */
+:root { --sortie: cubic-bezier(.22,1,.36,1); --entree: cubic-bezier(.5,0,.75,0); --ressort-doux: var(--sortie); --ressort-vif: cubic-bezier(.34,1.4,.64,1); }
+@supports (transition-timing-function: linear(0, 1)) { :root { --ressort-doux:linear(0,0.026,0.09,0.176,0.273,0.372,0.467,0.556,0.637,0.707,0.768,0.819,0.862,0.897,0.925,0.947,0.964,0.977,0.987,0.994,0.999,1.003,1.005,1.006,1.006,1.006,1.006,1.005,1.005,1.004,1); --ressort-vif:linear(0,0.061,0.209,0.397,0.59,0.765,0.907,1.012,1.08,1.116,1.126,1.119,1.1,1.076,1.052,1.03,1.012,0.999,0.99,0.985,0.984,0.985,0.987,0.99,0.993,0.996,0.998,1,1.001,1.002,1); } }
+.i { width: 1.25em; height: 1.25em; flex: none; display: inline-block; vertical-align: -.25em; }
+number-flow { font-variant-numeric: tabular-nums; --number-flow-mask-height: .1em; }
+
+/* Retour au toucher */
+.btn, .pill, .act, .star, .fuel-pill, .hero-best .open { transition: transform .2s var(--sortie), background .2s linear, color .2s linear; }
+.btn:active, .pill:active, .star:active, .hero-best .open:active { transform: scale(.95); transition-duration: .12s; }
+
+/* Onglets : la pastille glisse d'un onglet à l'autre */
+.tabbar { --i: 0; }
+.tabbar .glisse { position: absolute; top: 7px; bottom: 7px; left: 7px; width: calc((100% - 26px) / 4); border-radius: 15px; background: rgba(255,255,255,.13); transform: translateX(calc(var(--i) * (100% + 4px))); transition: transform .52s var(--ressort-doux); }
+.tabb { transition: color .2s linear; }
+.tabb[aria-current="page"] { background: none; }
+.tabb i { filter: none; font-size: 1.15rem; display: grid; transition: transform .52s var(--ressort-vif); }
+.tabb[aria-current="page"] i { transform: translateY(-1px) scale(1.12); }
+.tabb .i { width: 22px; height: 22px; }
+.seg { --i: 0; position: relative; }
+.seg .glisse { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 10px; background: var(--grad); transform: translateX(calc(var(--i) * 100%)); transition: transform .52s var(--ressort-doux); }
+.seg button { position: relative; transition: color .2s linear; }
+.seg button[aria-checked="true"] { background: none; }
+
+/* Interrupteurs */
+input.tg { transition: background .2s linear; }
+input.tg::after { transition: transform .52s var(--ressort-vif), width .2s var(--sortie); }
+input.tg:checked::after { left: 3px; transform: translateX(20px); }
+input.tg:active::after { width: 27px; }
+input.tg:checked:active::after { transform: translateX(15px); }
+
+/* Fenêtres : elles montent du bas et repartent plus vite */
+.sheet { animation: voile .2s linear; }
+.sheet-box { animation: monte .52s var(--ressort-doux); }
+.sheet.part { animation: voile .2s linear reverse forwards; pointer-events: none; }
+.sheet.part .sheet-box { animation: descend .2s var(--entree) forwards; }
+@keyframes voile { from { background: rgba(8,10,20,0); } }
+@keyframes monte { from { transform: translateY(60%); opacity: 0; } }
+@keyframes descend { to { transform: translateY(calc(var(--tire, 0px) + 45%)); opacity: 0; } }
+.tirette { display: grid; place-items: center; height: 30px; margin: -14px 54px -8px; touch-action: none; cursor: grab; }
+.tirette::before { content: ""; width: 44px; height: 5px; border-radius: 5px; background: var(--muted); opacity: .5; }
+
+/* Chargement */
+.fantome { height: 112px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); padding: 14px; display: grid; grid-template-columns: 48px 1fr 62px; gap: 10px 12px; align-content: start; }
+.fantome i { display: block; border-radius: 9px; background: var(--soft); height: 14px; animation: souffle 1.1s ease-in-out infinite alternate; }
+.fantome i:nth-child(1) { height: 48px; border-radius: 14px; grid-row: span 2; }
+.fantome i:nth-child(3) { height: 28px; grid-row: span 2; }
+.fantome i:nth-child(4) { width: 65%; }
+@keyframes souffle { from { opacity: 1; } to { opacity: .45; } }
+.charge #results .list { opacity: .5; transition: opacity .2s linear; }
+.charge #refresh .i { animation: tour .8s linear infinite; }
+@keyframes tour { to { transform: rotate(1turn); } }
+.pin-best span { animation: pose .6s var(--ressort-vif) backwards .15s; }
+@keyframes pose { from { transform: translateY(-14px) scale(.4); opacity: 0; } }
+
+/* Mes stations : poignée pour ranger la liste */
+.fav-row { touch-action: pan-y; }
+.fcol { display: grid; justify-items: center; align-self: stretch; align-content: space-between; }
+.poignee { width: 44px; height: 40px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; touch-action: none; cursor: grab; }
+.star .i, .poignee .i { width: 24px; height: 24px; display: block; }
+.act.fav { display: inline-flex; align-items: center; gap: 4px; }
+.hero-best .w .open { display: inline-block; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.st-box > * { flex: none; }
+#stBody { display: flex; flex-direction: column; gap: 14px; }
+.hero-best .p { margin: -5px 0 -3px; }
+.hero-best .p sup { position: relative; top: .5em; }
+.fav-row .addr span { text-transform: none; }
+.fav-row .addr span.cap { text-transform: capitalize; }

@@ -27,15 +27,37 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/mouvement.css">
 </head>
 <body data-view="near">
+<svg xmlns="http://www.w3.org/2000/svg" hidden aria-hidden="true">
+<symbol id="i-pin" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /> <path d="M17.657 16.657l-4.243 4.243a2 2 0 0 1 -2.827 0l-4.244 -4.243a8 8 0 1 1 11.314 0" /></g></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" /> <path d="M19 7a2 2 0 1 0 0 -4a2 2 0 0 0 0 4" /> <path d="M11 19h5.5a3.5 3.5 0 0 0 0 -7h-8a3.5 3.5 0 0 1 0 -7h4.5" /></g></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245" /></g></symbol>
+<symbol id="i-starf" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" /></g></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></g></symbol>
+<symbol id="i-loc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M4 12a8 8 0 1 0 16 0a8 8 0 1 0 -16 0" /> <path d="M12 2l0 2" /> <path d="M12 20l0 2" /> <path d="M20 12l2 0" /> <path d="M2 12l2 0" /></g></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l-2 0l9 -9l9 9l-2 0" /> <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" /> <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" /></g></symbol>
+<symbol id="i-work" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9" /> <path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2" /> <path d="M12 12l0 .01" /> <path d="M3 13a20 20 0 0 0 18 0" /></g></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /> <path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></g></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" /> <path d="M8.7 10.7l6.6 -3.4" /> <path d="M8.7 13.3l6.6 3.4" /></g></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /> <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></g></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454l0 .008" /></g></symbol>
+<symbol id="i-gas" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 11h1a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0v-7l-3 -3" /> <path d="M4 20v-14a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v14" /> <path d="M3 20l12 0" /> <path d="M18 7v1a1 1 0 0 0 1 1h1" /> <path d="M4 11l10 0" /></g></symbol>
+<symbol id="i-swap" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l4 -4l4 4m-4 -4v14" /> <path d="M21 15l-4 4l-4 -4m4 4v-14" /></g></symbol>
+<symbol id="i-go" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l14 0" /> <path d="M13 18l6 -6" /> <path d="M13 6l6 6" /></g></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6l-12 12" /> <path d="M6 6l12 12" /></g></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4" /> <path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0" /> <path d="M12 16h.01" /></g></symbol>
+<symbol id="i-grip" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /> <path d="M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" /></g></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2" /> <path d="M7 11l5 5l5 -5" /> <path d="M12 4l0 12" /></g></symbol>
+</svg>
 <div class="update" id="updateBar" hidden></div>
 
 <header class="hero" id="hero">
   <div class="hd">
     <img class="logo" src="logo.png" alt="" width="512" height="512">
     <h1>CarbuMalin</h1>
-    <label class="fuel-pill" for="fuel"><span aria-hidden="true">⛽</span><span class="sr">Carburant</span>
+    <label class="fuel-pill" for="fuel"><svg class="i" aria-hidden="true"><use href="#i-gas"/></svg><span class="sr">Carburant</span>
       <select id="fuel" aria-label="Carburant">
         <option value="e10" selected>E10</option>
         <option value="gazole">Gazole</option>
@@ -56,27 +78,27 @@
     <div id="nearBox" class="mode-box">
       <form class="search" id="searchForm" role="search">
         <span class="ac">
-          <input id="q" type="search" placeholder="🔎 Ville ou adresse" autocomplete="off" aria-label="Ville ou adresse"
+          <input id="q" type="search" placeholder="Ville ou adresse" autocomplete="off" aria-label="Ville ou adresse"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acList">
           <ul class="ac-list" id="acList" role="listbox" aria-label="Suggestions d’adresses" hidden></ul>
         </span>
-        <button class="btn go" type="submit" aria-label="Chercher">→</button>
+        <button class="btn go" type="submit" aria-label="Chercher"><svg class="i" aria-hidden="true"><use href="#i-go"/></svg></button>
       </form>
       <div class="chips-row">
-        <button class="pill dark-pill" id="locate" type="button">📍 Ma position</button>
+        <button class="pill dark-pill" id="locate" type="button"><svg class="i" aria-hidden="true"><use href="#i-loc"/></svg> Ma position</button>
         <span class="places" id="places" aria-label="Lieux enregistrés"></span>
       </div>
     </div>
     <form id="tripBox" class="mode-box trip" hidden>
       <div class="trip-fields">
         <label class="field" for="tripFrom"><span>Départ</span>
-          <span class="ac"><input id="tripFrom" type="search" placeholder="📍 Ma position" autocomplete="off"
+          <span class="ac"><input id="tripFrom" type="search" placeholder="Ma position" autocomplete="off"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acFrom">
           <ul class="ac-list" id="acFrom" role="listbox" aria-label="Suggestions pour le départ" hidden></ul></span>
         </label>
-        <button class="btn swap" id="tripSwap" type="button" aria-label="Inverser départ et arrivée" title="Inverser">⇅</button>
+        <button class="btn swap" id="tripSwap" type="button" aria-label="Inverser départ et arrivée" title="Inverser"><svg class="i" aria-hidden="true"><use href="#i-swap"/></svg></button>
         <label class="field" for="tripTo"><span>Arrivée</span>
-          <span class="ac"><input id="tripTo" type="search" placeholder="🏁 Ville ou adresse d’arrivée" autocomplete="off"
+          <span class="ac"><input id="tripTo" type="search" placeholder="Ville ou adresse d’arrivée" autocomplete="off"
                  role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acTo">
           <ul class="ac-list" id="acTo" role="listbox" aria-label="Suggestions pour l’arrivée" hidden></ul></span>
         </label>
@@ -87,14 +109,14 @@
     <div class="statusbar">
       <p class="status" id="status" role="status" aria-live="polite"></p>
       <span class="tools">
-        <button class="pill" id="refresh" type="button" hidden>↻ Actualiser</button>
-        <button class="pill" id="share" type="button" hidden>↗ Partager</button>
+        <button class="pill" id="refresh" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg> Actualiser</button>
+        <button class="pill" id="share" type="button" hidden><svg class="i" aria-hidden="true"><use href="#i-share"/></svg> Partager</button>
       </span>
     </div>
   </section>
 
   <div class="install-row view-search" id="installRow" hidden>
-    <button class="btn install" type="button" data-install>⤓ Installer l’application</button>
+    <button class="btn install" type="button" data-install><svg class="i" aria-hidden="true"><use href="#i-down"/></svg> Installer l’application</button>
   </div>
   <p class="install-row view-search" id="installDoneRow" hidden><span class="install-done">✓ Application installée</span></p>
 
@@ -118,7 +140,7 @@
   <section class="view-favs">
     <h2 class="page-title">Mes stations</h2>
     <section class="favs" id="favs" aria-label="Mes stations" hidden></section>
-    <div class="empty" id="favsEmpty"><strong>Aucune station suivie.</strong>Dans une liste, touchez « ☆ Suivre » sur une station : son prix et sa tendance apparaîtront ici.</div>
+    <div class="empty" id="favsEmpty"><strong>Aucune station suivie.</strong>Dans une liste, touchez « Suivre » sur une station : son prix et sa tendance apparaîtront ici.</div>
   </section>
 
   <!-- ===== Réglages ===== -->
@@ -128,9 +150,10 @@
     <div class="grp">
       <h3>Apparence</h3>
       <div class="seg" role="radiogroup" aria-label="Thème">
+        <span class="glisse" aria-hidden="true"></span>
         <button type="button" role="radio" data-theme="auto">Auto</button>
-        <button type="button" role="radio" data-theme="clair">☀️ Clair</button>
-        <button type="button" role="radio" data-theme="sombre">🌙 Sombre</button>
+        <button type="button" role="radio" data-theme="clair"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg> Clair</button>
+        <button type="button" role="radio" data-theme="sombre"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg> Sombre</button>
       </div>
     </div>
 
@@ -171,12 +194,12 @@
     <div class="grp">
       <h3>Lieux</h3>
       <div id="placesSet"></div>
-      <p class="hint">Pour enregistrer un lieu : faites une recherche, puis touchez « 🏠 Domicile + » ou « 💼 Travail + » sous la barre de recherche.</p>
+      <p class="hint">Pour enregistrer un lieu : faites une recherche, puis touchez « Domicile + » ou « Travail + » sous la barre de recherche.</p>
     </div>
 
     <div class="grp">
       <h3>Application</h3>
-      <div class="line"><span>Installer CarbuMalin</span><button class="pill install-link" type="button" data-install hidden>⤓ Installer</button><span class="muted" id="appInfo"></span></div>
+      <div class="line"><span>Installer CarbuMalin</span><button class="pill install-link" type="button" data-install hidden><svg class="i" aria-hidden="true"><use href="#i-down"/></svg> Installer</button><span class="muted" id="appInfo"></span></div>
       <p class="hint">Le coût réel ajoute le carburant de l’aller-retour jusqu’à la station. Sur un trajet, le détour est estimé depuis la route. « Ouverte maintenant » s’appuie sur les horaires déclarés ; les stations sans horaires restent affichées.</p>
       <p class="hint">Sources : <a href="https://www.data.gouv.fr/fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree/" target="_blank" rel="noopener">prix des carburants</a> (Licence Ouverte 2.0), <a href="https://geoservices.ign.fr/documentation/services/services-geoplateforme/geocodage" target="_blank" rel="noopener">géocodage IGN</a>, itinéraires <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>, enseignes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Les prix déclarés peuvent différer à la pompe.</p>
     </div>
@@ -184,10 +207,11 @@
 </main>
 
 <nav class="tabbar" aria-label="Navigation">
-  <button type="button" class="tabb" id="tabNear" data-view="near" aria-current="page"><i aria-hidden="true">📍</i><span>Autour</span></button>
-  <button type="button" class="tabb" id="tabTrip" data-view="trip"><i aria-hidden="true">🛣️</i><span>Trajet</span></button>
-  <button type="button" class="tabb" id="tabFavs" data-view="favs"><i aria-hidden="true">★</i><span>Mes stations</span><b class="nb" id="favCount" hidden></b></button>
-  <button type="button" class="tabb" id="tabSet" data-view="settings"><i aria-hidden="true">⚙️</i><span>Réglages</span></button>
+  <span class="glisse" aria-hidden="true"></span>
+  <button type="button" class="tabb" id="tabNear" data-view="near" aria-current="page"><i aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-pin"/></svg></i><span>Autour</span></button>
+  <button type="button" class="tabb" id="tabTrip" data-view="trip"><i aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-route"/></svg></i><span>Trajet</span></button>
+  <button type="button" class="tabb" id="tabFavs" data-view="favs"><i aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-star"/></svg></i><span>Mes stations</span><b class="nb" id="favCount" hidden></b></button>
+  <button type="button" class="tabb" id="tabSet" data-view="settings"><i aria-hidden="true"><svg class="i" aria-hidden="true"><use href="#i-set"/></svg></i><span>Réglages</span></button>
 </nav>
 
 <div class="sheet" id="installSheet" hidden>
@@ -200,7 +224,7 @@
 
 <div class="sheet" id="stSheet" hidden>
   <div class="sheet-box st-box" role="dialog" aria-modal="true" aria-labelledby="stTitle">
-    <button class="st-x" id="stX" type="button" aria-label="Fermer la fiche">✕</button>
+    <button class="st-x" id="stX" type="button" aria-label="Fermer la fiche"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>
     <div id="stBody"></div>
     <button class="btn" id="stClose" type="button">Fermer</button>
   </div>
@@ -214,7 +238,16 @@
   </div>
 </div>
 
+<script>
+/* Après une mise à jour du site, on recharge une fois : page et fichiers restent de la même version */
+if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+  var dejaRecharge = false;
+  navigator.serviceWorker.addEventListener("controllerchange", function () { if (!dejaRecharge) { dejaRecharge = true; location.reload(); } });
+}
+</script>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/mouvement/number-flow.js"></script>
+<script src="js/mouvement.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
