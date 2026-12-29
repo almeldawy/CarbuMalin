@@ -1,0 +1,29 @@
+OK     Installation de l'APK
+OK     L'appli démarre
+OK     La page répond (en 1 s)
+OK     Plein écran (barres d'Android masquées)
+OK     Écran maintenu allumé
+OK     Moteur : Chrome/113, chiffres fixes (moteur ancien)
+OK     Le service officiel des prix répond
+ALERTE Position du téléphone
+OK     Vraies stations affichées (40)
+OK     Prix plausible (1.822 €)
+OK     Prix du haut lisible (1,822)
+OK     La fiche s'ouvre
+OK     La fiche se ferme en la tirant vers le bas
+OK     Le bouton Retour ferme la fiche sans quitter
+OK     Trois stations suivies
+OK     Ranger au doigt : la première station passe en dernier
+OK     Thème sombre
+OK     Le tri change la liste
+OK     Changement de carburant
+OK     Rotation de l'écran : la liste reste
+OK     Sans réseau : l'appli s'ouvre
+OK     Stations suivies et ordre conservés
+OK     Thème conservé
+OK     APK publié : s'installe par-dessus
+OK     APK publié : démarre
+OK     Aucun plantage de l'appli
+OK     Aucune erreur JavaScript
+
+Résultat : 26 réussis, 0 échecs
